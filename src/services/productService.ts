@@ -6,7 +6,7 @@ import {
   deleteDoc,
   writeBatch,
 } from "firebase/firestore"
-import { db } from "../firebase/config"
+import { db, isFirebaseConfigured } from "../firebase/config"
 
 export const PRODUCTS_UPDATED_EVENT = "dondoquinha:products-updated"
 export const MAX_FEATURED_PRODUCTS = 8
@@ -287,6 +287,10 @@ export async function listAllProductsFromDb(): Promise<CatalogProduct[]> {
   const cachedAdminProducts = getCachedCatalogProducts().filter(
     (p) => p.createdByAdmin
   )
+
+  if (!isFirebaseConfigured) {
+    return cachedAdminProducts
+  }
 
   try {
     const snap = await getDocs(collection(db, "produtos"))

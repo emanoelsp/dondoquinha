@@ -5,7 +5,7 @@ import {
   getDocs,
   setDoc,
 } from "firebase/firestore"
-import { db } from "../firebase/config"
+import { db, isFirebaseConfigured } from "../firebase/config"
 
 export interface ProductReview {
   id: string
@@ -99,6 +99,9 @@ export function saveCachedReviews(reviews: ProductReview[]): void {
  * Busca todas as avaliações REAIS salvas na coleção `avaliacoes` do Firestore.
  */
 export async function listAllReviewsFromDb(): Promise<ProductReview[]> {
+  if (!isFirebaseConfigured) {
+    return getAllReviews()
+  }
   try {
     const colRef = collection(db, REVIEWS_COLLECTION)
     const snapshot = await getDocs(colRef)

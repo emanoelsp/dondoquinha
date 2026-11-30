@@ -1,5 +1,5 @@
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
-import { storage } from "../firebase/config"
+import { storage, isFirebaseConfigured } from "../firebase/config"
 
 /**
  * Redimensiona e comprime uma imagem no cliente (Canvas) para uso como fallback
@@ -71,6 +71,11 @@ export async function uploadProductImageToStorage(
   const safeName = sanitizeFileName(file.name || "imagem.webp")
   const storagePath = `produtos/${safePrefix}-${Date.now()}-${safeName}`
 
+  if (!isFirebaseConfigured) {
+    const compressedDataUrl = await compressImageToDataUrl(file, 900, 0.84)
+    return { url: compressedDataUrl, source: "compressed-inline" }
+  }
+
   try {
     const storageRef = ref(storage, storagePath)
     // Timeout curto de segurança para não prender a UI se o bucket não estiver ativo
@@ -103,6 +108,10 @@ export async function uploadCustomerAvatarToStorage(
 ): Promise<string> {
   const safeName = sanitizeFileName(file.name || "avatar.webp")
   const storagePath = `clientes/${uid}/avatar-${Date.now()}-${safeName}`
+
+  if (!isFirebaseConfigured) {
+    return compressImageToDataUrl(file, 500, 0.84)
+  }
 
   try {
     const storageRef = ref(storage, storagePath)

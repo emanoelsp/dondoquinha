@@ -1,5 +1,5 @@
 import { collection, doc, setDoc } from "firebase/firestore"
-import { db } from "../firebase/config"
+import { db, isFirebaseConfigured } from "../firebase/config"
 
 export interface SupportTicketPayload {
   name: string
@@ -21,6 +21,10 @@ export async function submitCustomerSupportTicket(
 ): Promise<string> {
   const ticketId = `SAC-${Date.now()}`
   const nowIso = new Date().toISOString()
+
+  if (!isFirebaseConfigured) {
+    return ticketId
+  }
 
   try {
     const colRef = collection(db, CONTACTS_COLLECTION)

@@ -5,7 +5,7 @@ import {
   getDocs,
   setDoc,
 } from "firebase/firestore"
-import { db } from "../firebase/config"
+import { db, isFirebaseConfigured } from "../firebase/config"
 import {
   listAllProductsFromDb,
   registerStockMovementByAdmin,
@@ -435,6 +435,10 @@ export async function listAllOrdersFromDb(): Promise<EcommerceOrder[]> {
   const cachedRealOrders = getCachedOrders().filter(
     (o) => o.createdByCustomer || o.createdByAdmin
   )
+
+  if (!isFirebaseConfigured) {
+    return getCachedOrders()
+  }
 
   try {
     const colRef = collection(db, ORDERS_COLLECTION)

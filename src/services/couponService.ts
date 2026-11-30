@@ -5,7 +5,7 @@ import {
   getDocs,
   setDoc,
 } from "firebase/firestore"
-import { db } from "../firebase/config"
+import { db, isFirebaseConfigured } from "../firebase/config"
 
 export type CouponDiscountType = "percentage" | "fixed" | "free_shipping"
 
@@ -121,6 +121,9 @@ export function saveCachedCoupons(coupons: DiscountCoupon[]) {
  * Remove automaticamente cupons fictícios legados que não foram criados pelo gestor.
  */
 export async function listAllCouponsFromDb(): Promise<DiscountCoupon[]> {
+  if (!isFirebaseConfigured) {
+    return getCachedCoupons()
+  }
   try {
     const colRef = collection(db, COUPONS_COLLECTION)
     const snapshot = await getDocs(colRef)

@@ -15,7 +15,7 @@ import {
   setDoc,
   deleteDoc,
 } from "firebase/firestore"
-import { auth, db } from "../firebase/config"
+import { auth, db, isFirebaseConfigured } from "../firebase/config"
 import type { FormSchema } from "../app/clientes/utilitarios/validacampos"
 
 export interface RegisterCustomerResult {
@@ -260,6 +260,10 @@ export async function logoutCustomer(): Promise<void> {
 export function subscribeToAuthState(
   callback: (user: FirebaseUser | null) => void
 ): () => void {
+  if (!isFirebaseConfigured) {
+    queueMicrotask(() => callback(null))
+    return () => {}
+  }
   return onAuthStateChanged(auth, callback)
 }
 
@@ -310,7 +314,7 @@ export async function getCustomerProfile(
     }
   }
 
-  if (uid) {
+  if (uid && isFirebaseConfigured) {
     try {
       const snap = await getDoc(doc(db, "clientes", uid))
       if (snap.exists()) {
@@ -387,20 +391,25 @@ export async function deleteCustomerAccount(uid?: string | null): Promise<void> 
 // ============================================================================
 
 export async function listAllCustomersFromDb(): Promise<CustomerProfileData[]> {
-  const snapshot = await getDocs(collection(db, "clientes"))
-  const list: CustomerProfileData[] = []
+  if (!isFirebaseConfigured) return []
+  try {
+    const snapshot = await getDocs(collection(db, "clientes"))
+    const list: CustomerProfileData[] = []
 
-  snapshot.forEach((docSnap) => {
-    const raw = docSnap.data() as Partial<CustomerProfileData>
-    list.push(normalizeCustomerDocument(docSnap.id, raw))
-  })
+    snapshot.forEach((docSnap) => {
+      const raw = docSnap.data() as Partial<CustomerProfileData>
+      list.push(normalizeCustomerDocument(docSnap.id, raw))
+    })
 
-  return list.sort((a, b) => {
-    const dateA = a.updatedAt || a.createdAt || ""
-    const dateB = b.updatedAt || b.createdAt || ""
-    if (dateA && dateB) return dateB.localeCompare(dateA)
-    return (a.fullName || "").localeCompare(b.fullName || "")
-  })
+    return list.sort((a, b) => {
+      const dateA = a.updatedAt || a.createdAt || ""
+      const dateB = b.updatedAt || b.createdAt || ""
+      if (dateA && dateB) return dateB.localeCompare(dateA)
+      return (a.fullName || "").localeCompare(b.fullName || "")
+    })
+  } catch {
+    return []
+  }
 }
 
 export async function updateCustomerByAdmin(
