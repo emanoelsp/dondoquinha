@@ -6,7 +6,11 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "gemini": "node scripts/gemini-fallback.mjs",
+    "gemini:fast": "node scripts/gemini-fallback.mjs --fast",
+    "gemini:status": "node scripts/gemini-fallback.mjs --status",
+    "gemini:restore": "node scripts/gemini-fallback.mjs --restore-internal"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

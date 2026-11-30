@@ -1,7 +1,16 @@
 import * as z from "zod"
 
 export const isValidEmail = (email: string) => {
-  return z.string().email().safeParse(email).success
+  return z.string().email().safeParse(email.trim()).success
+}
+
+export const isValidPhone = (phone: string) => {
+  const digits = phone.replace(/\D/g, "")
+  if (digits.length !== 10 && digits.length !== 11) return false
+  const ddd = Number(digits.slice(0, 2))
+  if (ddd < 11 || ddd > 99) return false
+  if (/^(\d)\1+$/.test(digits)) return false
+  return true
 }
 
 export const maskCPF = (value: string) => {
@@ -43,5 +52,3 @@ export function isCepData(data: unknown): data is CepData {
     "uf" in data
   )
 }
-
-

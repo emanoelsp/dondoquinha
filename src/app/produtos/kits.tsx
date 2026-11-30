@@ -1,28 +1,60 @@
-import Image from 'next/image'
-import { ShoppingCart, Wand2 } from 'lucide-react'
+"use client"
 
-const kits = [
-  {
-    id: 1,
-    name: 'Kit Mágico',
-    description: 'Descubra o poder do Kit Mágico! Com itens exclusivos, ele traz uma experiência de magia e encantamento, ideal para momentos inesquecíveis.',
-    image: '/imagens/kit_magico.png',
-  },
-  {
-    id: 2,
-    name: 'Kit Encantador',
-    description: 'O Kit Encantador é perfeito para transformar qualquer ambiente com um toque de charme e beleza. Descubra a magia do encanto!',
-    image: '/imagens/kit_encantado.png',
-  },
-  {
-    id: 3,
-    name: 'Kit dos Sonhos',
-    description: 'Realize seus sonhos com este kit inspirador, perfeito para quem busca criar momentos mágicos e memoráveis!',
-    image: '/imagens/kit_sonhos.png',
-  },
-]
+import { useState, useEffect } from "react"
+import Image from "next/image"
+import Link from "next/link"
+import { ShoppingCart, Wand2, CheckCircle2, Sparkles } from "lucide-react"
+import {
+  listAllProductsFromDb,
+  PRODUCTS_UPDATED_EVENT,
+  type CatalogProduct,
+} from "../../services/productService"
+import { addToCart } from "../../services/cartService"
 
 export default function KitsSection() {
+  const [kits, setKits] = useState<CatalogProduct[]>([])
+  const [loading, setLoading] = useState<boolean>(true)
+  const [addedId, setAddedId] = useState<number | null>(null)
+
+  useEffect(() => {
+    const loadKits = async () => {
+      setLoading(true)
+      try {
+        const allProducts = await listAllProductsFromDb()
+        const realKits = allProducts
+          .filter((p) => p.status === "ativo" && p.category === "Kits")
+          .slice(0, 6)
+        setKits(realKits)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadKits()
+    window.addEventListener(PRODUCTS_UPDATED_EVENT, loadKits)
+    return () => window.removeEventListener(PRODUCTS_UPDATED_EVENT, loadKits)
+  }, [])
+
+  const handleAddKit = (kit: CatalogProduct) => {
+    addToCart(
+      {
+        id: kit.id,
+        name: kit.name,
+        price: kit.price,
+        color: kit.color,
+        age: kit.age,
+        category: kit.category,
+        subcategory: kit.subcategory,
+        image: kit.image,
+      },
+      1
+    )
+    setAddedId(kit.id)
+    setTimeout(() => {
+      setAddedId((prev) => (prev === kit.id ? null : prev))
+    }, 1800)
+  }
+
   return (
     <section className="my-16 px-4 md:px-16 pb-2 mx-auto max-w-7xl">
       <div className="text-center mb-12">
@@ -34,87 +66,103 @@ export default function KitsSection() {
         </div>
       </div>
 
-      <div className="space-y-16">
-        {kits.map((kit, index) => (
-          <div key={kit.id} className={`flex flex-col ${index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'} items-center lg:space-x-8`}>
-            <div className="lg:w-1/2 mb-8 lg:mb-0">
-              <h3 className="text-3xl font-bold text-pink-600 mb-4">{kit.name}</h3>
-              <p className="text-gray-600 mb-8">{kit.description}</p>
-              <div className="flex flex-col sm:flex-row items-center justify-center sm:space-x-4 space-y-4 sm:space-y-0">
-                <button className="w-full sm:w-auto px-6 py-3 bg-pink-500 text-white rounded-lg hover:bg-pink-600 transition-colors duration-300 flex items-center justify-center">
-                  <ShoppingCart className="w-5 h-5 mr-2" />
-                  Adicionar ao carrinho
-                </button>
-                <button className="w-full sm:w-auto px-6 py-3 text-pink-600 bg-white border-2 border-pink-500 rounded-lg shadow-lg hover:bg-pink-100 hover:border-pink-600 transition-all duration-300 flex items-center justify-center">
-                  <Wand2 className="w-5 h-5 mr-2" />
-                  Personalize seu kit
-                </button>
+      {loading ? (
+        <div className="space-y-8 mb-12">
+          <div className="h-64 rounded-3xl bg-white border border-pink-100 animate-pulse" />
+        </div>
+      ) : kits.length === 0 ? (
+        <div className="rounded-3xl bg-white border border-pink-100 p-8 text-center max-w-md mx-auto mb-12 space-y-2">
+          <Sparkles className="w-7 h-7 text-pink-500 mx-auto" />
+          <p className="text-base font-extrabold text-gray-900">
+            Novos kits em breve
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-16 mb-12">
+          {kits.map((kit, index) => {
+            const isAdded = addedId === kit.id
+            return (
+              <div
+                key={kit.id}
+                className={`flex flex-col ${
+                  index % 2 === 0 ? "lg:flex-row" : "lg:flex-row-reverse"
+                } items-center lg:space-x-8`}
+              >
+                <div className="lg:w-1/2 mb-8 lg:mb-0">
+                  <h3 className="text-3xl font-bold text-pink-600 mb-2">
+                    {kit.name}
+                  </h3>
+                  <p className="text-xl font-black text-pink-500 mb-4">
+                    R$ {kit.price.toFixed(2).replace(".", ",")}
+                  </p>
+                  <p className="text-gray-600 mb-8">
+                    {kit.description ||
+                      `Kit especial Dondoquinha (${kit.subcategory} · Cor: ${kit.color} · ${kit.age}).`}
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start sm:space-x-4 space-y-4 sm:space-y-0">
+                    <button
+                      type="button"
+                      onClick={() => handleAddKit(kit)}
+                      className={`w-full sm:w-auto px-6 py-3 rounded-lg transition-colors duration-300 flex items-center justify-center font-semibold cursor-pointer ${
+                        isAdded
+                          ? "bg-emerald-600 text-white"
+                          : "bg-pink-500 text-white hover:bg-pink-600"
+                      }`}
+                    >
+                      {isAdded ? (
+                        <>
+                          <CheckCircle2 className="w-5 h-5 mr-2" />
+                          Adicionado ao carrinho!
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart className="w-5 h-5 mr-2" />
+                          Adicionar ao carrinho
+                        </>
+                      )}
+                    </button>
+                    <Link
+                      href="/produtos?kits=true"
+                      className="w-full sm:w-auto px-6 py-3 text-pink-600 bg-white border-2 border-pink-500 rounded-lg shadow-lg hover:bg-pink-100 hover:border-pink-600 transition-all duration-300 flex items-center justify-center font-semibold"
+                    >
+                      <Wand2 className="w-5 h-5 mr-2" />
+                      Ver detalhes do kit
+                    </Link>
+                  </div>
+                </div>
+                <div className="lg:w-1/2">
+                  <Image
+                    src={kit.image}
+                    alt={kit.name}
+                    width={400}
+                    height={400}
+                    className="w-full max-w-md mx-auto rounded-lg shadow-lg object-cover"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="lg:w-1/2">
-              <Image
-                src={kit.image}
-                alt={kit.name}
-                width={400}
-                height={400}
-                className="w-full max-w-md mx-auto rounded-lg shadow-lg"
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+            )
+          })}
+        </div>
+      )}
 
       <div className="mx-auto max-w-7xl p-8 md:p-12 bg-gradient-to-r from-pink-100 to-pink-200 rounded-lg relative overflow-hidden mb-10 mt-10">
-        <div className="absolute rotate-[250deg] opacity-10 inset-0 flex justify-center items-center">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-            className="w-[400px] h-[300px]"
-          >
-            <path
-              d="M32 2C14.7 2 0 16.7 0 34s14.7 32 32 32 32-14.7 32-32S49.3 2 32 2z"
-              fill="#FECACA"
-            />
-
-
-            <path
-              d="M32 8c7.7 0 14.6 3.2 19.7 8.3L32 35.1 12.3 16.3C17.4 11.2 24.3 8 32 8zm0 48c-7.7 0-14.6-3.2-19.7-8.3L32 32.9l19.7 15.8C46.6 52.8 39.7 56 32 56z"
-              fill="#FB7185"
-            />
-            
-            <circle
-              cx="32"
-              cy="32"
-              r="6"
-              fill="#FB7185"
-              stroke="#FECACA"
-              strokeWidth="1"
-            />
-            <circle
-              cx="32"
-              cy="32"
-              r="3"
-              fill="#FECACA"
-              opacity="0.8"
-            />
-          </svg>
-        </div>
-
-
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-center space-y-6 md:space-y-0">
           <div className="text-center md:text-left">
-            <h2 className="text-3xl font-bold text-pink-600 mb-2">Encontre seu kit perfeito</h2>
-            <p className="text-pink-700">Descubra algo supreendente!</p>
+            <h2 className="text-3xl font-bold text-pink-600 mb-2">
+              Encontre seu kit perfeito
+            </h2>
+            <p className="text-pink-700">Descubra algo surpreendente!</p>
           </div>
 
-          <form className="flex w-full md:w-auto mt-4 md:mt-0">
-
-            <button className="px-8 py-4 bg-pink-500 text-white text-lg rounded-full font-semibold hover:bg-pink-600 transition-colors duration-300 transform hover:scale-105">
-              Explore nossas opçoes
-            </button>
-          </form>
+          <div className="flex w-full md:w-auto mt-4 md:mt-0 justify-center">
+            <Link
+              href="/produtos?kits=true"
+              className="px-8 py-4 bg-pink-500 text-white text-lg rounded-full font-semibold hover:bg-pink-600 transition-colors duration-300 transform hover:scale-105"
+            >
+              Explore nossas opções
+            </Link>
+          </div>
         </div>
-
       </div>
     </section>
   )

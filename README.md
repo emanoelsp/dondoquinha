@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🚀 Project Template
 
-## Getting Started
+Template padrão para projetos com **Next.js + Firebase + Cursor + Claude**.
 
-First, run the development server:
+## 📁 Estrutura
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+CLAUDE.md                   → Regras automáticas para o Claude Code (CLI)
+.cursor/rules/project.mdc   → Regras automáticas para o Cursor
+.claude/commands/           → Skills (slash commands) do Claude Code
+.claude/agents/             → Subagentes especializados do Claude Code
+docs/
+  PRD.md          → Requisitos do produto
+  ARCHITECTURE.md → Stack e arquitetura
+  AGENTS.md       → Regras do agente e lista de skills/subagentes
+  TASKS.md        → Backlog e progresso
+  TESTING.md      → Estratégia de testes
+  DESIGN.md       → Design system e UI
+  AI_AGENT.md     → Arquitetura de agentes IA (opcional)
+  DEPLOY.md       → Checklist de deploy
+.env.example      → Variáveis de ambiente necessárias
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ▶️ Como usar
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### No Cursor
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Descompacte** este zip na pasta do seu projeto.
+2. **Preencha** o `docs/PRD.md` com o objetivo do sistema.
+3. **Abra o Cursor** na pasta do projeto.
+4. **Diga ao Claude** (no Cursor):
 
-## Learn More
+```
+Leia todos os arquivos em /docs.
+Siga as regras em .cursor/rules/project.mdc.
+Entenda o PRD.md e crie um plano de implementação.
+Atualize TASKS.md e implemente a primeira etapa.
+```
 
-To learn more about Next.js, take a look at the following resources:
+### No Claude Code (CLI)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+O `CLAUDE.md` na raiz é lido automaticamente pelo Claude Code em toda sessão.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Abra o terminal** na pasta do projeto e inicie o Claude Code:
 
-## Deploy on Vercel
+```bash
+claude
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. **Diga ao Claude**:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+Leia todos os arquivos em /docs.
+Entenda o PRD.md e crie um plano de implementação.
+Atualize TASKS.md e implemente a primeira etapa.
+```
+
+3. **Skills disponíveis** via slash commands:
+
+| Comando | Descrição |
+|---------|-----------|
+| `/active-learning` | Sessão de aprendizagem ativa com PBL e troubleshooting |
+
+4. **Subagentes disponíveis** (invocados automaticamente ou via `use <nome>`):
+
+| Subagente | Descrição |
+|-----------|-----------|
+| `ui-designer` | Layouts React/Tailwind com Mobile UX, thumb zone e WCAG 2.2 |
+
+O agente vai ler toda a documentação, planejar e começar a codar.
+
+## 🔑 Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` e preencha com suas credenciais:
+
+```bash
+cp .env.example .env.local
+```
+
+## 📌 Stack padrão
+
+| Camada | Tecnologia |
+|--------|-----------|
+| Framework | Next.js + TypeScript |
+| Estilo | Tailwind CSS + shadcn/ui |
+| Auth | Firebase Auth |
+| Banco | Firestore |
+| Deploy | Vercel |
+| Testes | Jest + RTL + Playwright |
